@@ -1,0 +1,14 @@
+[Unit]
+Description=CMCC BLE voice remote: dictation + commands + key mapping
+After=bluetooth.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/sh -c 'export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}; exec /usr/bin/python3 @HOME@/opt/voicekey/voicekey.py'
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

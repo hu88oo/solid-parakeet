@@ -1,0 +1,2 @@
+# Allow regular users to create virtual input devices (needed for key injection)
+KERNEL=="uinput", MODE="0666"

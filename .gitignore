@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+decode
+sv_worker
+*.onnx
+*.bin
+*.log
+src/libg722_1/
+src/decode_main.linux.c

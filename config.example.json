@@ -1,0 +1,10 @@
+{
+  "mac": "",
+  "asr": "auto",
+  "autopaste": true,
+  "sv_worker": "/home/CHANGE_ME/opt/sherpa-onnx/bin/sv_worker",
+  "sv_tokens": "/mnt/e/opt/sherpa-onnx/sense-voice/tokens.txt",
+  "sv_model": "/mnt/e/opt/sherpa-onnx/sense-voice/model.int8.onnx",
+  "whisper": "/home/CHANGE_ME/opt/whisper.cpp/build/bin/whisper-cli",
+  "whisper_model": "/mnt/e/opt/whisper/models/ggml-small.bin"
+}
