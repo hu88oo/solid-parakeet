@@ -28,6 +28,8 @@ DEFAULT_MAP = {
                  "0xb5": 163, "0xb6": 165, "0xb0": 207, "0xb1": 119,
                  "0xb7": 166},
     "repeat": [103, 105, 106, 108],
+    "keyboard_combo": {},
+    "keyboard_action": {"0x4b": "win_next", "0x4e": "win_prev"},
 }
 
 
@@ -48,6 +50,10 @@ def load_keymap():
     m["keyboard"] = {int(k, 16): v for k, v in m["keyboard"].items() if v is not None}
     m["consumer"] = {int(k, 16): v for k, v in m["consumer"].items() if v is not None}
     m["repeat"] = list(m["repeat"])
+    m["keyboard_combo"] = {int(k, 16): [int(x) for x in v]
+                           for k, v in (m.get("keyboard_combo") or {}).items() if v}
+    m["keyboard_action"] = {int(k, 16): v
+                            for k, v in (m.get("keyboard_action") or {}).items() if v}
     return m
 
 
@@ -618,6 +624,65 @@ def kb_release(code):
         KB.key_up(code)
 
 
+CYC = {"alt": False, "shift": False, "tid": None, "n": 0}
+K_ALT, K_SHIFT, K_TAB = 56, 42, 15
+
+
+def _cyc_release():
+    if CYC["tid"] is not None:
+        GLib.source_remove(CYC["tid"])
+        CYC["tid"] = None
+    if KB is None:
+        return False
+    if CYC["shift"] and CYC["alt"]:
+        KB.key_up(K_SHIFT)
+        CYC["shift"] = False
+    if CYC["alt"]:
+        KB.key_up(K_ALT)
+        CYC["alt"] = False
+    if CYC["n"]:
+        log("window cycle finished after %d step(s)" % CYC["n"])
+    CYC["n"] = 0
+    return False
+
+
+def _cyc_timer():
+    CYC["tid"] = GLib.timeout_add(900, _cyc_release)
+    return False
+
+
+def window_cycle(forward=True):
+    if KB is None:
+        return
+    if not CYC["alt"]:
+        KB.key_down(K_ALT)
+        CYC["alt"] = True
+        CYC["n"] = 0
+    if forward:
+        if CYC["shift"]:
+            KB.key_up(K_SHIFT)
+            CYC["shift"] = False
+    else:
+        if not CYC["shift"]:
+            KB.key_down(K_SHIFT)
+            CYC["shift"] = True
+    KB.key_down(K_TAB)
+    KB.key_up(K_TAB)
+    CYC["n"] += 1
+    if CYC["tid"] is not None:
+        GLib.source_remove(CYC["tid"])
+    CYC["tid"] = GLib.timeout_add(900, _cyc_release)
+
+
+def tap_combo(codes):
+    if KB is None:
+        return
+    for c in codes:
+        KB.key_down(c)
+    for c in reversed(codes):
+        KB.key_up(c)
+
+
 def handle_kb_report(d):
     usages = {b for b in d[2:8] if b}
     cur = S["kb_pressed"]
@@ -626,10 +691,27 @@ def handle_kb_report(d):
         code = KEYMAP["keyboard"].get(u)
         if code is not None:
             kb_release(code)
+    combos = KEYMAP.get("keyboard_combo") or {}
+    actions = KEYMAP.get("keyboard_action") or {}
     for u in usages - cur:
+        if u == 0x3E:
+            continue
+        act = actions.get(u)
+        if act == "win_next":
+            window_cycle(True)
+            continue
+        if act == "win_prev":
+            window_cycle(False)
+            continue
+        if u in combos:
+            tap_combo(combos[u])
+            log("combo usage 0x%02X -> %s" % (u, combos[u]))
+            continue
         code = KEYMAP["keyboard"].get(u)
         if code is not None:
             kb_press(code)
+        else:
+            log("unmapped keyboard usage 0x%02X" % u)
 
 
 def handle_consumer_report(d):
@@ -646,6 +728,8 @@ def handle_consumer_report(d):
         code = KEYMAP["consumer"].get(usage)
         if code is not None:
             kb_press(code)
+        else:
+            log("unmapped consumer usage 0x%04X" % usage)
 
 
 def release_all_keys():

@@ -16,6 +16,7 @@
 - **听写**：按住语音键说话 → 松手 → 0.1～0.3s 后文字自动输入到当前焦点窗口（同时进剪贴板）
 - **语音指令**：`打开微信`、`打开终端`、`音量调到50`、`截屏`、`锁屏`、`搜索 天气`、`复制/粘贴/撤销`、`关闭窗口` 等
 - **按键映射**：方向键（长按连发）、OK=Enter、返回=Esc、主页=Home、音量±
+- **频道键**（CH+/CH-，即 HID PageUp/PageDown）：窗口轮巡，CH+ = Alt+Tab 前进、CH- = Alt+Shift+Tab 后退；停手约 0.9s 才确认，可循环全部窗口
 - **防呆**：静音/低能量、幻觉文本、识别超时（>10s）、严重丢包会被丢弃并提示，不会误执行
 
 ## 依赖
@@ -92,7 +93,16 @@ journalctl --user -u voicekey -f      # 日志
   }
   ```
 - `~/.config/voicekey/commands.json` — 语音指令表（`say` / `regex` / `run` / `combo` / `key`），改完即生效
-- `~/.config/voicekey/keymap.json` — 遥控器按键 → Linux keycode 映射
+- `~/.config/voicekey/keymap.json` — 遥控器按键 → Linux keycode / 组合动作映射：
+  ```json
+  {
+    "keyboard": { "0x52": 103, "0x51": 108, "0x50": 105, "0x4F": 106 },
+    "consumer": { "0x41": 28, "0x224": 1, "0x223": 102, "0xE9": 115, "0xEA": 114 },
+    "repeat": [103, 105, 106, 108],
+    "keyboard_action": { "0x4b": "win_next", "0x4e": "win_prev" }
+  }
+  ```
+  参考 `keymap.example.json`。把 `keyboard_action` 里两项对调即可反向；删掉后加 `"0x4B": 104, "0x4E": 109` 可恢复成普通 PageUp/PageDown。
 
 ## 目录
 
@@ -100,7 +110,8 @@ journalctl --user -u voicekey -f      # 日志
 voicekey.py          守护进程（BLE / 解码 / ASR / 指令 / 按键）
 commands.py          指令匹配与默认指令表
 keyinject.py         uinput 虚拟键盘
-kwin_active.js       KWin 脚本：上报当前焦点窗口类型
+kwin_active.js       KWin 脚本：上报当前焦点窗口类型（供自动粘贴选择 Ctrl+V / Ctrl+Shift+V）
+keymap.example.json  按键映射示例（含频道键窗口轮巡）
 src/decode_main.c    G.722.1 解码 CLI（GPL-2.0，来自社区逆向项目）
 src/build.sh         编译解码器（拉取 libg722_1）
 src/sv_worker.c      sherpa-onnx 常驻识别 worker（模型只加载一次）
